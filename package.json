@@ -5,6 +5,14 @@
   "type": "module",
   "license": "SEE LICENSE IN LICENSE.md",
   "author": "waiyu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hevine/explain-video-sdk.git"
+  },
+  "homepage": "https://github.com/hevine/explain-video-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/hevine/explain-video-sdk/issues"
+  },
   "engines": {
     "node": ">=18"
   },

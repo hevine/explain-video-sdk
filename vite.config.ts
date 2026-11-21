@@ -7,7 +7,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: false,
-    sourcemap: true,
+    // 默认不产出 sourcemap：.map 内嵌 sourcesContent，会把 src 源码一并公开。
+    // 需要调试本地崩溃时用 SDK_SOURCEMAP=1 npm run build（发布前记得再构建一次）。
+    sourcemap: process.env.SDK_SOURCEMAP === '1',
     target: 'es2022',
     lib: {
       entry: {

@@ -1,4 +1,4 @@
-/** @waiyu/explain-video/react —— React 绑定层（react / react-dom 为 peer 依赖） */
+/** waiyu-explain-video/react —— React 绑定层（react / react-dom 为 peer 依赖） */
 export { ExplainVideoPlayer, type ExplainVideoPlayerProps } from './ExplainVideoPlayer';
 export { TranscriptEditor, type TranscriptEditorProps } from './TranscriptEditor';
 export { useTimeline, type UseTimelineOptions, type TimelineController } from './useTimeline';

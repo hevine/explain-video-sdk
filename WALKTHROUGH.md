@@ -65,7 +65,7 @@
 - 单测可以在 Node 里跑，不需要浏览器；
 - 将来要出 Vue / Web Component 版本，只换渲染层，协议不动。
 
-⏸ **停一下**：打开 `src/index.ts`，注意它只导出「类型 + 纯函数」；UI 在 `@waiyu/explain-video/react` 子路径。这个切分不是洁癖，是为了让 SDK 能在没有 React 的环境里被消费。
+⏸ **停一下**：打开 `src/index.ts`，注意它只导出「类型 + 纯函数」；UI 在 `waiyu-explain-video/react` 子路径。这个切分不是洁癖，是为了让 SDK 能在没有 React 的环境里被消费。
 
 ---
 
@@ -78,7 +78,7 @@
 │ ④ 宿主适配层（主项目，不在 SDK 里）                        │
 │   ExplainVideoPanel：四态 UI / 缓存预检 / 进度 / 导出      │
 ├──────────────────────────────────────────────────────────┤
-│ ③ React 渲染层（@waiyu/explain-video/react）              │
+│ ③ React 渲染层（waiyu-explain-video/react）              │
 │   ExplainVideoPlayer · ShotStage · 8 类 Shot · Transcript │
 │   Editor · useTimeline · Coordinator                      │
 ├──────────────────────────────────────────────────────────┤
@@ -427,12 +427,14 @@ hash(articleId | voice | rate | scriptVersion | 题目文本 | 正文 | 译文)
 ### 第 1 步：装依赖与样式
 
 ```bash
-npm install file:../explain-video-sdk      # 或 tarball / registry
+npm install waiyu-explain-video            # 已发布后
+# 或本地联调：npm install file:../explain-video-sdk
+# 或 tarball：npm install ../explain-video-sdk/waiyu-explain-video-0.1.0.tgz
 ```
 
 ```tsx
 // 全局入口引一次
-import '@waiyu/explain-video/styles.css';
+import 'waiyu-explain-video/styles.css';
 ```
 
 ### 第 2 步：把后端数据映射成 `ExplainVideo`

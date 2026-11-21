@@ -1,7 +1,7 @@
 /**
- * @waiyu/explain-video · 核心入口（框架无关）
+ * waiyu-explain-video · 核心入口（框架无关）
  *
- * 只导出类型 + 纯函数。需要播放器 UI 时用 `@waiyu/explain-video/react`。
+ * 只导出类型 + 纯函数。需要播放器 UI 时用 `waiyu-explain-video/react`。
  * SDK 不做网络请求、不读 localStorage、不依赖宿主 store —— 可在 demo 里独立运行。
  */
 export type {

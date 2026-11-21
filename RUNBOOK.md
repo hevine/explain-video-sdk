@@ -12,7 +12,7 @@
 
 | 路径 | 角色 | 说明 |
 | --- | --- | --- |
-| `~/WorkBuddy/2026-11-21-11-52-51/explain-video-sdk` | **SDK 独立仓库**（git 独立） | 包名 `@waiyu/explain-video`，只负责协议 / 时间轴 / 渲染 / 编辑 |
+| `~/WorkBuddy/2026-11-21-11-52-51/explain-video-sdk` | **SDK 独立仓库**（git 独立） | 包名 `waiyu-explain-video`，只负责协议 / 时间轴 / 渲染 / 编辑 |
 | `~/WorkBuddy/2026-11-04-12-41-53/waiyu-baodian` | **宿主主项目** | 负责 LLM 生成、TTS 配音、落盘缓存、MP4 导出、页面入口 |
 | `<主项目>/.data/explain-video/local/<articleId>/<hash>/` | 生成产物 | `manifest.json` + `seg-N.mp3` + `export.mp4` |
 
@@ -77,22 +77,28 @@ dist/styles.css                                                    # 样式（bu
 > 注意：`vite` 默认监听 `localhost`（可能只绑 IPv6）。若 `curl 127.0.0.1:5190` 失败，用
 > `curl http://localhost:5190` 或 `lsof -nP -iTCP:5190` 看实际绑定地址。
 
-### 在别的项目里引用（三种方式）
+### 在别的项目里引用（四种方式）
 
 ```bash
-# ① 本地联调（推荐，改 SDK 立即生效）
+# ① 从 npm 公开仓库安装（已发布后，推荐用于 CI / 生产）
+npm install waiyu-explain-video
+
+# ② 本地联调（改 SDK 立即生效，开发时用）
 npm install file:../../2026-11-21-11-52-51/explain-video-sdk
 
-# ② 打包成 tarball 分发
+# ③ 打包成 tarball 分发（发布前验证 / 离线分发）
 cd explain-video-sdk && npm pack     # 生成 waiyu-explain-video-0.1.0.tgz
 # 宿主：npm install ../explain-video-sdk/waiyu-explain-video-0.1.0.tgz
 
-# ③ 发布到私有 registry 后正常安装（需先 npm run build）
+# ④ 发布到私有 registry（Verdaccio / GitHub Packages）
 ```
 
+> 宿主项目已在 `scripts/switchExplainSdk.mjs` 内置来源切换：`npm run sdk:local` / `npm run sdk:npm`。
+> 发布流程见 `PUBLISH.md`。
+
 ```tsx
-import { ExplainVideoPlayer } from '@waiyu/explain-video/react';
-import '@waiyu/explain-video/styles.css';
+import { ExplainVideoPlayer } from 'waiyu-explain-video/react';
+import 'waiyu-explain-video/styles.css';
 ```
 
 ---
@@ -104,16 +110,20 @@ import '@waiyu/explain-video/styles.css';
 ```bash
 cd ~/WorkBuddy/2026-11-04-12-41-53/waiyu-baodian
 
-# package.json 里已声明： "@waiyu/explain-video": "file:../../2026-11-21-11-52-51/explain-video-sdk"
+# package.json 里已声明： "waiyu-explain-video": "file:../../2026-11-21-11-52-51/explain-video-sdk"
 npm install
 npm run voice:setup      # 建 .voice-venv 并装 edge-tts（首次或换机时）
 ```
 
-确认 SDK 软链正常：
+确认依赖来源与入口：
 
 ```bash
-ls -la node_modules/@waiyu/          # explain-video -> ../../2026-11-21-11-52-51/explain-video-sdk
-node -e "import('@waiyu/explain-video').then(m=>console.log(typeof m.computeTimeline))"
+ls -la node_modules/ | grep waiyu      # waiyu-explain-video -> ../../2026-11-21-11-52-51/explain-video-sdk
+node -e "import('waiyu-explain-video').then(m=>console.log(typeof m.computeTimeline))"
+
+# 发布后切到 npm 版本 / 切回本地链接
+npm run sdk:npm
+npm run sdk:local
 ```
 
 > **改完 SDK 必须 `npm run build`**：宿主读的是 `dist/`，不是 `src/`。

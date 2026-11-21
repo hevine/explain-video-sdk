@@ -1,9 +1,16 @@
 {
-  "name": "@waiyu/explain-video",
+  "name": "waiyu-explain-video",
   "version": "0.1.0",
-  "description": "解题答疑视频 SDK —— 用「音频时间轴 + 结构化分镜」在浏览器里以 Div 渲染 AI 教授级讲解，支持 seek、逐字稿编辑与实时同步，零重型依赖。与外语考证宝典主应用零耦合。",
+  "description": "解题答疑视频 SDK —— 以「音频时间轴 + 结构化分镜」在浏览器中用 Div 渲染 AI 讲解，支持 seek、倍速、逐字稿逐句编辑与实时同步；核心零运行时依赖，框架无关。",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "author": "waiyu",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "./dist/explain-video.cjs",
   "module": "./dist/explain-video.js",
   "types": "./dist/index.d.ts",
@@ -21,7 +28,8 @@
     "./styles.css": "./dist/styles.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE.md"
   ],
   "sideEffects": [
     "**/*.css"
@@ -31,7 +39,10 @@
     "build:demo": "vite build --config vite.demo.config.ts",
     "build": "tsc -p tsconfig.build.json && vite build && cp src/styles.css dist/styles.css",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test",
+    "pack:check": "npm pack --dry-run"
   },
   "peerDependencies": {
     "react": ">=17",

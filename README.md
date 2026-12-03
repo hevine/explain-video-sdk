@@ -1,4 +1,4 @@
-# waiyu-explain-video
+# @waiyubaodian/explain-video
 
 把大模型生成的讲解稿，变成浏览器里一堂**可以拖进度条、可以改稿**的课。
 
@@ -26,7 +26,7 @@
 ## 安装
 
 ```bash
-npm install waiyu-explain-video
+npm install @waiyubaodian/explain-video
 ```
 
 要求：`react` / `react-dom` >= 17（仅当使用 `/react` 入口时需要）。构建与类型检查需要 Node >= 18。
@@ -34,8 +34,8 @@ npm install waiyu-explain-video
 ## 快速开始
 
 ```tsx
-import { ExplainVideoPlayer } from 'waiyu-explain-video/react';
-import 'waiyu-explain-video/styles.css';
+import { ExplainVideoPlayer } from '@waiyubaodian/explain-video/react';
+import '@waiyubaodian/explain-video/styles.css';
 
 <ExplainVideoPlayer
   video={video}                                  // ExplainVideo 协议对象
@@ -45,8 +45,22 @@ import 'waiyu-explain-video/styles.css';
   audioUrlResolver={(url) => toPlayableUrl(url)}  // 可选：鉴权音频转 blob URL
   onRequestPlay={() => stopOtherPlayers()}        // 可选：与宿主其他播放器互斥
   onTranscriptChange={(e) => save(e.video)}       // 编辑即回调，宿主持久化
+  initialCaptionMode="both"                       // 可选：both | target | native，默认双语
+  initialTrack="target"                           // 可选：target | native，默认目标语讲师
+  onCaptionModeChange={(m) => savePref(m)}        // 可选：用户切字幕时回调，便于记忆偏好
+  onTrackChange={(t) => savePref(t)}              // 可选：用户切讲师时回调
 />
 ```
+
+### 双语字幕与双语讲师
+
+`shot.audio.native` 存在时，播放器会自动出现两个切换控件：
+
+- **字幕**（`CC 双语 / CC 原文 / CC 中文`）：`cue.narration` 是目标语句，`cue.text` 是中文句，双语模式两行同时显示。
+- **讲师**（`原文讲 / 中文讲`）：切换 `shot.audio.url` 与 `shot.audio.native.url` 两条音轨。
+
+两条轨时长不同，**时间轴不重排**：母语轨按「本镜两轨时长比例」映射回主轨时间轴，
+所以切轨时画面、字幕、进度条位置都不变，只是语速略有缩放。缺失母语轨的个别分镜会自动回落主轨。
 
 需要程序化控制时用 ref：
 
@@ -60,7 +74,7 @@ playerRef.current?.getCurrentMs();
 只用协议与时间轴（不需要 UI，可在 Node / 其他框架中使用）：
 
 ```ts
-import { computeTimeline, cueAt, shotIndexAt, validateVideo } from 'waiyu-explain-video';
+import { computeTimeline, cueAt, shotIndexAt, validateVideo } from '@waiyubaodian/explain-video';
 
 const { ranges, totalMs, cues } = computeTimeline(video.shots, video.language);
 ```

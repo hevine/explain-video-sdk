@@ -21,6 +21,8 @@ import {
 import {
   applyTranscriptEdit,
   formatTime,
+  type AudioTrackKind,
+  type CaptionMode,
   type ExplainVideo,
   type ExplainVideoHandle,
   type ThemeTokens,
@@ -43,6 +45,12 @@ export interface ExplainVideoPlayerProps {
   transcriptOpen?: boolean;
   /** 音频 URL 解析（宿主可在此把鉴权 URL fetch 成 blob） */
   audioUrlResolver?: UseTimelineOptions['audioUrlResolver'];
+  /** 初始字幕模式：双语两行 / 只看目标语 / 只看中文。缺省双语 */
+  initialCaptionMode?: CaptionMode;
+  /** 初始讲师音轨：目标语 / 中文。缺省目标语 */
+  initialTrack?: AudioTrackKind;
+  onCaptionModeChange?: (mode: CaptionMode) => void;
+  onTrackChange?: (track: AudioTrackKind) => void;
   onShotChange?: (index: number) => void;
   onEnded?: () => void;
   /** 播放前调用，宿主在此 claimMediaPlayback('explain') 与朗读互斥 */
@@ -64,6 +72,10 @@ export const ExplainVideoPlayer = forwardRef<ExplainVideoHandle, ExplainVideoPla
       editable = true,
       transcriptOpen = false,
       audioUrlResolver,
+      initialCaptionMode = 'both',
+      initialTrack = 'target',
+      onCaptionModeChange,
+      onTrackChange,
       onShotChange,
       onEnded,
       onRequestPlay,
@@ -85,11 +97,21 @@ export const ExplainVideoPlayer = forwardRef<ExplainVideoHandle, ExplainVideoPla
     }, [videoProp]);
 
     const [showTranscript, setShowTranscript] = useState(transcriptOpen);
+    const [captionMode, setCaptionMode] = useState<CaptionMode>(initialCaptionMode);
+    const [track, setTrack] = useState<AudioTrackKind>(initialTrack);
     const instanceId = useId();
     const seekingRef = useRef(false);
 
+    /** 有没有母语讲师轨：没有就不显示切轨按钮，避免点了没反应的死按钮 */
+    const hasNative = useMemo(
+      () => videoProp.shots.some((s) => Boolean(s.audio?.native?.url)),
+      [videoProp.shots],
+    );
+    const activeTrack: AudioTrackKind = hasNative ? track : 'target';
+
     const tl = useTimeline(video, {
       audioUrlResolver,
+      track: activeTrack,
       onShotChange,
       onEnded,
       onRequestPlay: () => {
@@ -168,7 +190,18 @@ export const ExplainVideoPlayer = forwardRef<ExplainVideoHandle, ExplainVideoPla
         {/* 画面：分镜用 Div 渲染，无 canvas / 无 mp4 依赖 */}
         <div className="ev-stage" onClick={() => tl.toggle()}>
           {shot ? <ShotStage shot={shot} video={video} context={context} /> : null}
-          {tl.cue ? <div className="ev-subtitle">{tl.cue.text}</div> : null}
+          {tl.cue ? (
+            <div className={`ev-subtitle ev-sub-${captionMode}`}>
+              {captionMode !== 'native' ? (
+                <div className="ev-sub-line ev-sub-target" lang={video.language}>
+                  {tl.cue.narration}
+                </div>
+              ) : null}
+              {captionMode !== 'target' ? (
+                <div className="ev-sub-line ev-sub-native">{tl.cue.text}</div>
+              ) : null}
+            </div>
+          ) : null}
           {!tl.playing && tl.currentMs === 0 ? (
             <div className="ev-big-play" aria-hidden>
               ▶
@@ -234,6 +267,35 @@ export const ExplainVideoPlayer = forwardRef<ExplainVideoHandle, ExplainVideoPla
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            // 字幕是三态循环，没有「关闭」这一档：文案本身就是状态，不加高亮，
+            // 否则「双语」和「中文」都算高亮，反而看不出区别。
+            className="ev-btn ev-btn-text"
+            onClick={() => {
+              const next: CaptionMode =
+                captionMode === 'both' ? 'target' : captionMode === 'target' ? 'native' : 'both';
+              setCaptionMode(next);
+              onCaptionModeChange?.(next);
+            }}
+            title="字幕：双语两行 / 只看目标语 / 只看中文"
+          >
+            {captionMode === 'both' ? 'CC 双语' : captionMode === 'target' ? 'CC 原文' : 'CC 中文'}
+          </button>
+          {hasNative ? (
+            <button
+              type="button"
+              className={`ev-btn ev-btn-text${activeTrack === 'native' ? ' ev-btn-on' : ''}`}
+              onClick={() => {
+                const next: AudioTrackKind = activeTrack === 'native' ? 'target' : 'native';
+                setTrack(next);
+                onTrackChange?.(next);
+              }}
+              title="讲师：目标语讲解 / 中文讲解（同一条时间轴）"
+            >
+              {activeTrack === 'native' ? '中文讲' : '原文讲'}
+            </button>
+          ) : null}
           {editable ? (
             <button
               type="button"

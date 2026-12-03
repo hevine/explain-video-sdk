@@ -47,6 +47,9 @@
   left: 18px;
   right: 18px;
   bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   text-align: center;
   font-size: 14px;
   line-height: 1.5;
@@ -55,6 +58,29 @@
   padding: 6px 10px;
   border-radius: 8px;
   min-height: 30px;
+}
+
+/* 双语字幕：上行为目标语（学习对象），下行为中文（理解支撑，稍轻） */
+.ev-sub-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ev-sub-target {
+  font-family: var(--ev-font, inherit);
+  color: var(--ev-ink);
+}
+.ev-sub-native {
+  font-size: 12.5px;
+  color: var(--ev-ink-soft);
+}
+.ev-sub-native:empty {
+  display: none;
+}
+/* 单语模式不要留空行把字幕顶高；只剩中文行时用主色，别让整屏字幕发灰 */
+.ev-sub-target:only-child,
+.ev-sub-native:only-child {
+  font-size: 14px;
+  color: var(--ev-ink);
 }
 
 .ev-big-play {

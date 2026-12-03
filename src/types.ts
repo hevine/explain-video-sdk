@@ -21,6 +21,15 @@ export interface QuestionLike {
 /** 讲解旁白语言：target = 目标语讲解 + 中文字幕；zh = 中文讲解 */
 export type NarrationLanguage = 'target' | 'zh';
 
+/** 讲师轨形态：target 只有目标语讲师；bilingual 额外带一条母语（中文）讲师轨 */
+export type CoachMode = 'target' | 'bilingual';
+
+/** 字幕显示模式：双语两行 / 只看目标语 / 只看母语 */
+export type CaptionMode = 'both' | 'target' | 'native';
+
+/** 讲师音轨：播放时二选一 */
+export type AudioTrackKind = 'target' | 'native';
+
 /**
  * 分镜类型。
  * - cover/question/passage/eliminate/answer/takeaway：交接文档定义的六类；
@@ -69,12 +78,25 @@ export interface ExamPoint {
   text: string;
 }
 
-/** 单个分镜的音频信息，由后端合成后填入 */
-export interface ShotAudio {
+/** 单条音轨 */
+export interface AudioTrack {
   /** 分段音频 URL（如 /api/explain-videos/:id/seg/:n），SDK 只消费不请求鉴权 */
   url: string;
   /** 来自 edge-tts SentenceBoundary 的精确时长；降级时为估算值 */
   durationMs: number;
+  /** 句级边界（相对本镜起点）。宿主导出 mp4 时用它对齐字幕 */
+  boundaries?: Array<{ text: string; offsetMs: number; durationMs: number }>;
+}
+
+/** 单个分镜的音频信息，由后端合成后填入 */
+export interface ShotAudio extends AudioTrack {
+  /**
+   * 母语（中文）讲师轨。缺省表示这条片只有目标语讲解。
+   *
+   * 两条轨时长不同，SDK 不重排时间轴：中文轨按「主轨镜时长」做比例映射，
+   * 保证切轨时画面与字幕位置不变（错位比语速略偏更难受）。
+   */
+  native?: AudioTrack;
 }
 
 /** 分镜 */
@@ -84,6 +106,8 @@ export interface Shot {
   kind: ShotKind;
   /** 该分镜旁白全文（TTS 输入，语言见 video.narrationLanguage） */
   narration: string;
+  /** 母语（中文）讲师口播稿：与 narration 同序同义，不是字幕，是第二个人在讲 */
+  narrationZh?: string;
   /** 屏幕字幕（可与旁白不同，更短；中文） */
   caption: string;
   /** 属于第几道题（0 基）；cover/takeaway 可为 undefined */
@@ -138,6 +162,8 @@ export interface ExplainVideo {
   cues: Cue[];
   createdAt: string;
   updatedAt?: string;
+  /** 讲师轨形态；缺省按 target 理解（老数据没有母语轨） */
+  coach?: CoachMode;
 }
 
 /** 主题变量：宿主用 CSS 变量覆盖即可换肤，不写死颜色 */

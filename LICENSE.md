@@ -1,6 +1,6 @@
 # 非商业使用许可协议（Non-Commercial License）
 
-**软件名称**：waiyu-explain-video（解题答疑视频 SDK）
+**软件名称**：@waiyubaodian/explain-video（解题答疑视频 SDK）
 **著作权人**：waiyu
 **适用版本**：0.1.0 及以后由著作权人发布的版本（除非某版本另行声明其他许可）
 **许可版本**：NCL-1.0

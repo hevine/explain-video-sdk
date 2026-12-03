@@ -12,6 +12,7 @@ import {
   computeTimeline,
   cueAt,
   shotIndexAt,
+  type AudioTrackKind,
   type Cue,
   type ExplainVideo,
   type ShotRange,
@@ -20,6 +21,11 @@ import {
 export interface UseTimelineOptions {
   /** 宿主把鉴权 URL 换成 blob URL 的钩子；SDK 自己不发网络请求 */
   audioUrlResolver?: (url: string) => string | Promise<string>;
+  /**
+   * 播放哪条音轨。目标语与母语时长不同，切换时不做时间轴重排：
+   * 母语轨按主轨镜时长做比例映射，画面与字幕位置保持不变。
+   */
+  track?: AudioTrackKind;
   onShotChange?: (index: number) => void;
   onTimeChange?: (ms: number) => void;
   onEnded?: () => void;
@@ -70,6 +76,9 @@ export function useTimeline(video: ExplainVideo, options: UseTimelineOptions = {
   const loadedUrlRef = useRef('');
   const rafRef = useRef(0);
   const endedRef = useRef(false);
+  /** 当前音轨。父组件写 props，这里用 ref 保证 rAF 闭包读到最新值 */
+  const trackRef = useRef<AudioTrackKind>(options.track ?? 'target');
+  trackRef.current = options.track ?? 'target';
 
   const publish = useCallback((ms: number) => {
     currentMsRef.current = ms;
@@ -89,7 +98,11 @@ export function useTimeline(video: ExplainVideo, options: UseTimelineOptions = {
       if (!audio || !shot) return;
       endedRef.current = false;
 
-      let url = shot.audio.url;
+      // 母语轨缺失（个别镜配音失败）时回落目标语轨，不让播放卡住
+      const native = shot.audio.native;
+      const useNative = trackRef.current === 'native' && Boolean(native?.url);
+      const nativeMs = useNative ? Math.max(1, native?.durationMs ?? 0) : 0;
+      let url = useNative ? native!.url : shot.audio.url;
       try {
         const resolved = optionsRef.current.audioUrlResolver?.(url);
         if (resolved) url = await resolved;
@@ -101,8 +114,11 @@ export function useTimeline(video: ExplainVideo, options: UseTimelineOptions = {
       const applyOffset = () => {
         const durationSec = Number.isFinite(audio.duration) ? audio.duration : 0;
         const maxSec = Math.max(0, durationSec - 0.02);
+        // 调用方给的是「主轨镜内偏移」，母语轨要按两轨时长比例换算
+        const shotMs = Math.max(1, shot.audio.durationMs);
+        const localMs = nativeMs > 0 ? (offsetMs / shotMs) * nativeMs : offsetMs;
         try {
-          audio.currentTime = Math.min(toSec(offsetMs), maxSec);
+          audio.currentTime = Math.min(toSec(localMs), maxSec);
         } catch {
           // 某些浏览器在 metadata 未就绪时拒绝设置，忽略即可
         }
@@ -199,7 +215,14 @@ export function useTimeline(video: ExplainVideo, options: UseTimelineOptions = {
         const index = activeShotRef.current;
         const range = tl.ranges[index];
         if (range) {
-          const ms = range.startMs + toSec(audio.currentTime) * 1000;
+          // 母语轨：把「本轨播到几分」映射回主轨时间轴，保证画面/字幕不跟着变
+          const nativeMs = trackRef.current === 'native'
+            ? (video.shots[index]?.audio.native?.durationMs ?? 0)
+            : 0;
+          const ms = nativeMs > 0
+            ? range.startMs +
+              Math.min(1, Math.max(0, (audio.currentTime * 1000) / nativeMs)) * (range.endMs - range.startMs)
+            : range.startMs + toSec(audio.currentTime) * 1000;
           if (ms >= range.endMs && !endedRef.current) {
             endedRef.current = true;
             const nextIndex = index + 1;
@@ -236,6 +259,25 @@ export function useTimeline(video: ExplainVideo, options: UseTimelineOptions = {
       audioRef.current.load();
     }
   }, [video.id, publish, setPlayingFlag]);
+
+  /**
+   * 切轨：保持当前时间与播放状态，只换音源。
+   * 强制重载（把 activeShotRef 清成 -1）——两轨 URL 不同，但同 index 下
+   * 仅靠 URL 比较可能命中上一次的 blob 缓存，反而留在旧轨上。
+   */
+  const lastTrackRef = useRef<AudioTrackKind>(options.track ?? 'target');
+  useEffect(() => {
+    const nextTrack = options.track ?? 'target';
+    if (nextTrack === lastTrackRef.current) return;
+    lastTrackRef.current = nextTrack;
+    if (tl.ranges.length === 0) return;
+    const ms = currentMsRef.current;
+    const index = Math.max(0, shotIndexAt(tl.ranges, Math.min(ms, tl.totalMs - 0.001)));
+    const range = tl.ranges[index];
+    activeShotRef.current = -1;
+    loadedUrlRef.current = '';
+    void loadInto(index, Math.max(0, ms - (range?.startMs ?? 0)), playingRef.current);
+  }, [options.track, tl, loadInto]);
 
   const shotIndex = useMemo(
     () => (tl.totalMs <= 0 ? -1 : shotIndexAt(tl.ranges, Math.min(currentMs, tl.totalMs - 0.001))),

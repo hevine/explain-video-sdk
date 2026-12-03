@@ -28,14 +28,16 @@ export interface Boundary {
   durationMs: number;
 }
 
-const SPLIT_RE: Record<Language, RegExp> = {
+const SPLIT_RE: Record<Language | 'zh', RegExp> = {
   // 英文按句末标点切，保留标点；空串兜底
   en: /(?<=[.!?。！？])\s+/,
   ja: /(?<=[。！？])/,
   ko: /(?<=[.!?。！？])\s*/,
+  // 母语轨是中文口播，切句规则同日语（句末标点即断），分号也当断句
+  zh: /(?<=[。！？；])/,
 };
 
-function splitSentences(text: string, language: Language): string[] {
+function splitSentences(text: string, language: Language | 'zh'): string[] {
   const trimmed = (text ?? '').trim();
   if (!trimmed) return [];
   const pieces = trimmed
@@ -135,11 +137,14 @@ export function computeTimeline(
       }
     }
 
+    // 母语字幕：有中文讲稿就按句对齐（双语字幕的第二行跟着第一行滚动），
+    // 没有就整镜用 caption —— 绝不能把目标语塞进 text，那会让「中文字幕」变成外语。
+    const zhParts = shot.narrationZh ? splitSentences(shot.narrationZh, 'zh') : [];
     local.forEach((item, cueIndex) => {
       cues.push({
         id: `s${shotIndex}-c${cueIndex}`,
         shotIndex,
-        text: cueIndex === 0 ? shot.caption : item.text,
+        text: zhParts.length === local.length ? zhParts[cueIndex] : shot.caption,
         narration: item.text,
         startMs: Math.max(startMs, item.startMs),
         endMs: Math.min(endMs, item.endMs),

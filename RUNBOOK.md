@@ -12,8 +12,8 @@
 
 | 路径 | 角色 | 说明 |
 | --- | --- | --- |
-| `~/WorkBuddy/2026-11-21-11-52-51/explain-video-sdk` | **SDK 独立仓库**（git 独立） | 包名 `waiyu-explain-video`，只负责协议 / 时间轴 / 渲染 / 编辑 |
-| `~/WorkBuddy/2026-11-04-12-41-53/waiyu-baodian` | **宿主主项目** | 负责 LLM 生成、TTS 配音、落盘缓存、MP4 导出、页面入口 |
+| `/Users/zhua/workSpace/projects/explain-video-sdk` | **SDK 独立仓库**（git 独立） | 包名 `@waiyubaodian/explain-video`，只负责协议 / 时间轴 / 渲染 / 编辑 |
+| `/Users/zhua/workSpace/projects/waiyu-baodian` | **宿主主项目** | 负责 LLM 生成、TTS 配音、落盘缓存、MP4 导出、页面入口 |
 | `<主项目>/.data/explain-video/local/<articleId>/<hash>/` | 生成产物 | `manifest.json` + `seg-N.mp3` + `export.mp4` |
 
 依赖方向是单向的：**主项目通过 `file:` 依赖 SDK，SDK 从不反向依赖主项目**。
@@ -51,7 +51,7 @@ lsof -nP -iTCP:5190 -sTCP:LISTEN
 ## 2. 路径 A：只跑 SDK（离线 demo）
 
 ```bash
-cd ~/WorkBuddy/2026-11-21-11-52-51/explain-video-sdk
+cd /Users/zhua/workSpace/projects/explain-video-sdk
 
 npm install          # 首次
 npm run dev          # → http://localhost:5190
@@ -81,14 +81,14 @@ dist/styles.css                                                    # 样式（bu
 
 ```bash
 # ① 从 npm 公开仓库安装（已发布后，推荐用于 CI / 生产）
-npm install waiyu-explain-video
+npm install @waiyubaodian/explain-video
 
 # ② 本地联调（改 SDK 立即生效，开发时用）
 npm install file:../../2026-11-21-11-52-51/explain-video-sdk
 
 # ③ 打包成 tarball 分发（发布前验证 / 离线分发）
-cd explain-video-sdk && npm pack     # 生成 waiyu-explain-video-0.1.0.tgz
-# 宿主：npm install ../explain-video-sdk/waiyu-explain-video-0.1.0.tgz
+cd explain-video-sdk && npm pack     # 生成 waiyubaodian-explain-video-0.1.0.tgz
+# 宿主：npm install ../explain-video-sdk/waiyubaodian-explain-video-0.1.0.tgz
 
 # ④ 发布到私有 registry（Verdaccio / GitHub Packages）
 ```
@@ -97,8 +97,8 @@ cd explain-video-sdk && npm pack     # 生成 waiyu-explain-video-0.1.0.tgz
 > 发布流程见 `PUBLISH.md`。
 
 ```tsx
-import { ExplainVideoPlayer } from 'waiyu-explain-video/react';
-import 'waiyu-explain-video/styles.css';
+import { ExplainVideoPlayer } from '@waiyubaodian/explain-video/react';
+import '@waiyubaodian/explain-video/styles.css';
 ```
 
 ---
@@ -108,9 +108,9 @@ import 'waiyu-explain-video/styles.css';
 ### 3.1 安装与依赖
 
 ```bash
-cd ~/WorkBuddy/2026-11-04-12-41-53/waiyu-baodian
+cd /Users/zhua/workSpace/projects/waiyu-baodian
 
-# package.json 里已声明： "waiyu-explain-video": "file:../../2026-11-21-11-52-51/explain-video-sdk"
+# package.json 里已声明： "@waiyubaodian/explain-video": "file:../../2026-11-21-11-52-51/explain-video-sdk"
 npm install
 npm run voice:setup      # 建 .voice-venv 并装 edge-tts（首次或换机时）
 ```
@@ -118,8 +118,8 @@ npm run voice:setup      # 建 .voice-venv 并装 edge-tts（首次或换机时�
 确认依赖来源与入口：
 
 ```bash
-ls -la node_modules/ | grep waiyu      # waiyu-explain-video -> ../../2026-11-21-11-52-51/explain-video-sdk
-node -e "import('waiyu-explain-video').then(m=>console.log(typeof m.computeTimeline))"
+ls -la node_modules/ | grep waiyu      # @waiyubaodian/explain-video -> ../../2026-11-21-11-52-51/explain-video-sdk
+node -e "import('@waiyubaodian/explain-video').then(m=>console.log(typeof m.computeTimeline))"
 
 # 发布后切到 npm 版本 / 切回本地链接
 npm run sdk:npm
@@ -283,10 +283,10 @@ grep -i explain <主项目>/.data/server-live.log | tail -30
 
 ```bash
 # SDK 侧
-cd ~/WorkBuddy/2026-11-21-11-52-51/explain-video-sdk && npm run typecheck && npm test && npm run build
+cd /Users/zhua/workSpace/projects/explain-video-sdk && npm run typecheck && npm test && npm run build
 
 # 宿主侧
-cd ~/WorkBuddy/2026-11-04-12-41-53/waiyu-baodian && npm run typecheck && npm run build
+cd /Users/zhua/workSpace/projects/waiyu-baodian && npm run typecheck && npm run build
 
 # 服务侧
 curl -s http://127.0.0.1:4399/api/health
